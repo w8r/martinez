@@ -6,6 +6,21 @@ import normalizeContour, { normalizePolygons } from "./normalize_contour";
 import { INTERSECTION, DIFFERENCE, UNION, XOR } from "./operation";
 import { Geometry, Polygon, MultiPolygon, BBox } from "./types";
 
+/** Shortcut result for empty or bbox-disjoint operands, or null if unknown. */
+function resolveDisjointOperation(
+  subject: MultiPolygon,
+  clipping: MultiPolygon,
+  operation: number,
+  concatUnion: boolean,
+): MultiPolygon | null {
+  if (operation === INTERSECTION) return [];
+  if (operation === DIFFERENCE) return subject;
+  if (operation !== UNION && operation !== XOR) return null;
+  if (concatUnion) return subject.concat(clipping);
+  if (subject.length === 0) return clipping;
+  return subject;
+}
+
 /**
  * The result when one of the operands is empty, or null if neither is.
  */
@@ -14,17 +29,8 @@ function trivialOperation(
   clipping: MultiPolygon,
   operation: number,
 ): MultiPolygon | null {
-  let result: MultiPolygon | null = null;
-  if (subject.length * clipping.length === 0) {
-    if (operation === INTERSECTION) {
-      result = [];
-    } else if (operation === DIFFERENCE) {
-      result = subject;
-    } else if (operation === UNION || operation === XOR) {
-      result = subject.length === 0 ? clipping : subject;
-    }
-  }
-  return result;
+  if (subject.length * clipping.length !== 0) return null;
+  return resolveDisjointOperation(subject, clipping, operation, false);
 }
 
 /**
@@ -38,17 +44,10 @@ function compareBBoxes(
   cbbox: BBox,
   operation: number,
 ): MultiPolygon | null {
-  let result: MultiPolygon | null = null;
-  if (sbbox[0] > cbbox[2] || cbbox[0] > sbbox[2] || sbbox[1] > cbbox[3] || cbbox[1] > sbbox[3]) {
-    if (operation === INTERSECTION) {
-      result = [];
-    } else if (operation === DIFFERENCE) {
-      result = subject;
-    } else if (operation === UNION || operation === XOR) {
-      result = subject.concat(clipping);
-    }
+  if (!(sbbox[0] > cbbox[2] || cbbox[0] > sbbox[2] || sbbox[1] > cbbox[3] || cbbox[1] > sbbox[3])) {
+    return null;
   }
-  return result;
+  return resolveDisjointOperation(subject, clipping, operation, true);
 }
 
 /**
