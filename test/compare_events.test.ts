@@ -72,6 +72,23 @@ describe("sweep event comparison not left first", () => {
 });
 
 describe("sweep event comparison shared start point not collinear edges", () => {
+  it("orders nearly collinear edges consistently at both ends", () => {
+    // The exact determinant is 1, but the two products in a plain
+    // floating-point cross product round to the same number.
+    const n = 2 ** 27;
+    for (const left of [true, false]) {
+      const sign = left ? 1 : -1;
+      const a = new SweepEvent([0, 0], left, new SweepEvent([sign * n, sign * (n - 1)], !left));
+      const b = new SweepEvent(
+        [0, 0],
+        left,
+        new SweepEvent([sign * (2 * n + 1), sign * (2 * n - 1)], !left),
+      );
+      expect(sweepEventsComp(a, b)).toBe(-sign);
+      expect(sweepEventsComp(b, a)).toBe(sign);
+    }
+  });
+
   it("should process lower edge first", () => {
     const e1 = new SweepEvent([0.0, 0.0], true, new SweepEvent([1, 1], false));
     const e2 = new SweepEvent([0.0, 0.0], true, new SweepEvent([2, 3], false));

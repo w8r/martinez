@@ -27,12 +27,10 @@ function specialCases(e1: SweepEvent, e2: SweepEvent, p1: Position): number {
   // a right endpoint. The right endpoint is processed first
   if (e1.left !== e2.left) return e1.left ? 1 : -1;
 
-  // Same coordinates, both events are left endpoints or right endpoints,
-  // and the segments are not collinear
-  if (signedArea(p1, e1.otherEvent!.point, e2.otherEvent!.point) !== 0) {
-    // the event associate to the bottom segment is processed first
-    return !e1.isBelow(e2.otherEvent!.point) ? 1 : -1;
-  }
+  // The lower edge comes first. At a shared right endpoint the rays
+  // point backwards, so their order is reversed.
+  const turn = signedArea(p1, e1.otherEvent!.point, e2.otherEvent!.point);
+  if (turn !== 0) return e1.left ? -turn : turn;
 
   return !e1.isSubject && e2.isSubject ? 1 : -1;
 }

@@ -7,6 +7,25 @@ import { Position } from "../src/types";
 
 describe("compare segments", () => {
   describe("not collinear", () => {
+    it("uses the same side test when one segment starts later", () => {
+      const n = 2 ** 27;
+      const a = new SweepEvent([0, 0], true, new SweepEvent([2 * n - 1, 2 * n + 1], false));
+      const b = new SweepEvent([n - 1, n], true, new SweepEvent([n - 1, n + 1], false));
+
+      expect(a.isBelow(b.point)).toBe(true);
+      expect(compareSegments(a, b)).toBe(-1);
+      expect(compareSegments(b, a)).toBe(1);
+    });
+
+    it("keeps the order of almost parallel segments with a shared start", () => {
+      const n = 2 ** 27;
+      const a = new SweepEvent([0, 0], true, new SweepEvent([n, n - 1], false));
+      const b = new SweepEvent([0, 0], true, new SweepEvent([2 * n + 1, 2 * n - 1], false));
+
+      expect(compareSegments(a, b)).toBe(-1);
+      expect(compareSegments(b, a)).toBe(1);
+    });
+
     it("should order by shared left point - right point first", () => {
       const tree = new Tree(compareSegments);
       const pt: Position = [0.0, 0.0];
